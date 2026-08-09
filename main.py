@@ -1,97 +1,90 @@
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI,Depends
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy.orm import Session
+from models import Products
+from database import Session,engine
 import database_models
-from database import SessionLocal, engine
-from models import Product
+from sqlalchemy.orm import Session as ses
 
+app=FastAPI()
+app.add_middleware(CORSMiddleware,allow_origins=["http://localhost:3000"],allow_methods=["*"])
+#create table
 database_models.Base.metadata.create_all(bind=engine)
+@app.get("/")       #get method read, ("/") is home page , app is fastapi variable ,@ is used to indiacte route
+def greet():
+    return "welcome"
 
-app = FastAPI()
-
-# CORS for React dev server
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
+products=[Products(id=1,name="phone",description="classy phone",price=1500,quantity=2),
+          Products(id=2,name="lap",description="classy lap",price=15000,quantity=1),
+          Products(id=3,name="mouse",description="classy mouse",price=150,quantity=2),
+          Products(id=4,name="stove",description="classy stove",price=1000,quantity=4)]
+#dependency injection
 def get_db():
-    db = SessionLocal()
+    db=Session()
     try:
         yield db
     finally:
         db.close()
 
-
-# list of products with 4 products like phones, laptops, pens, tables
-products = [
-    Product(id=1, name="Phone", description="A smartphone", price=699.99, quantity=50),
-    Product(id=2, name="Laptop", description="A powerful laptop", price=999.99, quantity=30),
-    Product(id=3, name="Pen", description="A blue ink pen", price=1.99, quantity=100),
-    Product(id=4, name="Table", description="A wooden table", price=199.99, quantity=20),
-]
-
-product = Product(id=5, name="Chair", description="A comfortable chair", price=89.99, quantity=15)
-
-
-
-
+#db
 def init_db():
-    db = SessionLocal()
-
-    existing_count = db.query(database_models.Product).count()
-
-    if existing_count == 0:
+    db=Session()
+    cnt=db.query(database_models.Products).count()
+    if cnt==0:
         for product in products:
-            db.add(database_models.Product(**product.model_dump()))
+            db.add(database_models.Products(**product.model_dump()))
         db.commit()
-        print("Database initialized with sample products.")
-        
-    db.close()
+init_db()
 
-init_db()    
+#get all data
+@app.get("/products")       #here /products is products page 
+def get_all_products(db:ses=Depends(get_db)):
+    #query to get data
+    db_products=db.query(database_models.Products).all()
+    return db_products
 
-@app.get("/products/")
-def get_all_products(db: Session = Depends(get_db)):
-    products = db.query(database_models.Product).all()
+#get data by id
+@app.get("/products/{id}")       #{id} dynamically gets the id number for getting products
+def get_products_by_id(id: int,db: ses=Depends(get_db)):    #id:int is needed inside to get the respective id's product 
+    db_product=db.query(database_models.Products).filter(database_models.Products.id==id).first()
+    if db_product:
+        return db_product
+    return "product not found"
+
+#create data
+@app.post("/create-products")     #post to create data 
+def add_products(product:Products,db:ses=Depends(get_db)): # it appends data as product from Product class in models.py(opydantic for valid data)
+    db.add(database_models.Products(**product.model_dump()))       #appends product to curr products
+    db.commit()
     return products
 
-
-@app.get("/products/{product_id}")
-def get_product_by_id(product_id: int, db: Session = Depends(get_db)):
-    product = db.query(database_models.Product).filter(database_models.Product.id == product_id).first()
-    if product:
-        return product
-    return {"error": "Product not found"}
-
-@app.post("/products/")
-def create_product(product: Product, db: Session = Depends(get_db)):
-    db.add(database_models.Product(**product.model_dump()))
-    db.commit()
-    return {"message": "Product created successfully", "product": product}
-
-@app.put("/products/{product_id}")
-def update_product(product_id: int, product: Product, db: Session = Depends(get_db)):
-    db_product = db.query(database_models.Product).filter(database_models.Product.id == product_id).first()
+#update data
+@app.put("/update-products")     #put for update
+def update_product(id: int, product: Products, db: ses = Depends(get_db)):
+    db_product = db.query(database_models.Products).filter(
+        database_models.Products.id == id
+    ).first()
     if not db_product:
-        raise HTTPException(status_code=404, detail="Product not found")
+        return "No product found"
     db_product.name = product.name
     db_product.description = product.description
     db_product.price = product.price
     db_product.quantity = product.quantity
     db.commit()
     db.refresh(db_product)
-    return {"message": "Product updated successfully", "product": db_product}
+    return db_product
 
 
-@app.delete("/products/{product_id}")
-def delete_product(product_id: int, db: Session = Depends(get_db)):
-    db_product = db.query(database_models.Product).filter(database_models.Product.id == product_id).first()
-    if not db_product:
-        raise HTTPException(status_code=404, detail="Product not found")
-    db.delete(db_product)
-    db.commit()
-    return {"message": "Product deleted successfully"}
+#delete data
+@app.delete("/delete-products")     #delete for ddeleting data
+@app.delete("/delete-products/{id}")
+def delete_data(id: int, db: ses = Depends(get_db)):
+    db_product = db.query(database_models.Products).filter(
+        database_models.Products.id == id
+    ).first()
+
+    if db_product:
+        db.delete(db_product)
+        db.commit()
+        return "Deleted successfully"
+
+    return "No products found"
