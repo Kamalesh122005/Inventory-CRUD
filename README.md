@@ -40,24 +40,24 @@
 
 ```mermaid
 graph TD
-    User([User / Admin]) -->|Interacts with UI| ReactApp[React 18 Frontend]
-    ReactApp -->|HTTP / REST API Calls (Axios)| FastAPI[FastAPI Backend Server]
+    User(["User / Admin"]) -->|"Interacts with UI"| ReactApp["React 18 Frontend"]
+    ReactApp -->|"HTTP / REST API Calls via Axios"| FastAPI["FastAPI Backend Server"]
     
-    subgraph FastAPI Backend & Data Pipeline
-        FastAPI -->|Request Validation| Pydantic[Pydantic Models]
-        FastAPI -->|Dependency Injection| DBSession[SQLAlchemy Session Engine]
-        DBSession -->|Auto Schema Creation & Seeding| SeedCheck{Table Empty?}
-        SeedCheck -->|Yes| SeedData[Insert Initial Products]
-        SeedCheck -->|No| ORM[SQLAlchemy ORM Operations]
+    subgraph BackendDataPipeline ["FastAPI Backend & Data Pipeline"]
+        FastAPI -->|"Request Validation"| Pydantic["Pydantic Models"]
+        FastAPI -->|"Dependency Injection"| DBSession["SQLAlchemy Session Engine"]
+        DBSession -->|"Auto Schema Creation & Seeding"| SeedCheck{"Table Empty?"}
+        SeedCheck -->|"Yes"| SeedData["Insert Initial Products"]
+        SeedCheck -->|"No"| ORM["SQLAlchemy ORM Operations"]
         SeedData --> ORM
-        ORM -->|SQL Queries| PostgresDB[(PostgreSQL Database)]
+        ORM -->|"SQL Queries"| PostgresDB[("PostgreSQL Database")]
     end
     
-    subgraph Frontend Features & UI State
-        ReactApp --> SearchFilter[Real-time Search & Filter Engine]
-        ReactApp --> SortingEngine[Multi-Column Table Sorting]
-        ReactApp --> AutoDismiss[5-sec Auto-Dismiss Alert Banners]
-        ReactApp --> ModalForm[Inline Product Create / Edit Modal]
+    subgraph FrontendFeatures ["Frontend Features & UI State"]
+        ReactApp --> SearchFilter["Real-time Search & Filter Engine"]
+        ReactApp --> SortingEngine["Multi-Column Table Sorting"]
+        ReactApp --> AutoDismiss["5-sec Auto-Dismiss Alert Banners"]
+        ReactApp --> ModalForm["Inline Product Create / Edit Modal"]
     end
 ```
 
